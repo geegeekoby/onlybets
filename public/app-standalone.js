@@ -517,10 +517,26 @@
       this.selectedTeam = null; 
       this.selectedMarketType = ''; 
       this.buildSportsTree(); 
-      const layout = document.querySelector('.odds-layout'); 
-      if(layout) layout.style.gridTemplateColumns = '320px 1fr'; 
-      this.showSelectionsPanel(false); 
+      // Auto-select first game after building tree
+      setTimeout(() => this.autoSelectFirstGame(), 0);
       this.showMarketsPanel(); 
+    }
+    
+    autoSelectFirstGame(){ 
+      const firstGameBtn = document.querySelector('.game-item:not([style*="none"])'); 
+      if(firstGameBtn){ 
+        const gameId = firstGameBtn.dataset.gameId; 
+        const sport = firstGameBtn.dataset.sport; 
+        this.selectGame(gameId, sport); 
+        // Auto-select first team/selection
+        setTimeout(() => { 
+          const firstSelectionBtn = document.querySelector('.selection-item'); 
+          if(firstSelectionBtn){ 
+            this.selectTeam(firstSelectionBtn.dataset.selection, 
+              this.oddsService.getFilteredMarkets({}).filter(m => m.id === gameId)); 
+          } 
+        }, 0); 
+      } 
     }
     
     buildSportsTree(){ 
