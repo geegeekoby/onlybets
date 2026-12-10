@@ -517,6 +517,8 @@
       this.selectedTeam = null; 
       this.selectedMarketType = ''; 
       this.buildSportsTree(); 
+      const layout = document.querySelector('.odds-layout'); 
+      if(layout) layout.style.gridTemplateColumns = '320px 1fr'; 
       this.showSelectionsPanel(false); 
       this.showMarketsPanel(); 
     }
@@ -634,12 +636,15 @@
     showSelectionsPanel(show){ 
       const panel = document.getElementById('selections-panel'); 
       const resizer = document.getElementById('selections-resizer'); 
+      const layout = document.querySelector('.odds-layout'); 
       if(show){ 
         panel.hidden = false; 
         resizer.hidden = false; 
+        layout.style.gridTemplateColumns = '320px 4px 1fr 4px 1fr'; 
       } else { 
         panel.hidden = true; 
         resizer.hidden = true; 
+        layout.style.gridTemplateColumns = '320px 1fr'; 
       } 
     }
     
