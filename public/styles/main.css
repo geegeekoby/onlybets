@@ -95,6 +95,9 @@
   --space-20: 5rem;     /* 80px */
   --space-24: 6rem;     /* 96px */
   
+  /* Header Height */
+  --header-height: 72px;
+  
   /* Border Radius */
   --radius-none: 0;
   --radius-sm: 0.25rem;   /* 4px */
@@ -183,6 +186,15 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Full screen reset */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow-x: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
@@ -266,6 +278,10 @@ a:hover { color: var(--color-accent-primary-hover); }
   width: 100%;
   max-width: none;
   margin: 0 auto; padding: 0 var(--container-padding);
+}
+
+.view.full-height .container-fluid {
+  padding: 0;
 }
 
 .grid { display: grid; gap: var(--space-6); }
@@ -376,9 +392,9 @@ a:hover { color: var(--color-accent-primary-hover); }
    ========================================================================== */
 
 .view { display: none; padding: 0; animation: fadeIn var(--transition-base); }
-.view.full-height { height: 100vh; display: flex; flex-direction: column; }
+.view.full-height { height: calc(100vh - var(--header-height, 72px)); display: flex; flex-direction: column; }
 .view.full-height.active { display: flex; }
-.view.full-height .container-fluid { flex: 1; display: flex; flex-direction: column; padding-top: 0; }
+.view.full-height .container-fluid { flex: 1; display: flex; flex-direction: column; padding-top: 0; padding: 0; }
 .view.full-height .view-header { margin-bottom: 0; flex-shrink: 0; }
 .view.full-height .odds-layout { flex: 1; display: grid; grid-template-columns: 320px 4px 1fr 4px 1fr; grid-template-rows: 1fr; min-height: 0; }
 
