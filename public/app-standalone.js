@@ -455,6 +455,11 @@
       document.getElementById('event-detail-modal')?.addEventListener('click',e=>{if(e.target===e.currentTarget) this.ui.closeEventDetail();});
       document.getElementById('add-all-best-to-slip')?.addEventListener('click',()=>this.addAllBestToSlip());
       document.getElementById('export-odds')?.addEventListener('click',()=>this.exportOdds());
+      // 3-panel odds view listeners
+      document.getElementById('game-search')?.addEventListener('input',debounce(e=>this.filterSportsTree(e.target.value),300));
+      document.getElementById('collapse-all-sports')?.addEventListener('click',()=>this.collapseAllSports());
+      document.getElementById('market-type-filter')?.addEventListener('change',e=>this.filterMarketsByType(e.target.value));
+      document.getElementById('add-team-best-to-slip')?.addEventListener('click',()=>this.addSelectedTeamBestToSlip());
       document.addEventListener('keydown',e=>{if(e.key==='Escape')this.ui.closeBetSlip(); if(e.key==='r'&&(e.ctrlKey||e.metaKey)){e.preventDefault();this.handleRefresh();} if(e.key==='b'&&(e.ctrlKey||e.metaKey)){e.preventDefault();this.ui.openBetSlip();}});
       this.oddsService.on('odds:updated',d=>this.onOddsUpdated(d));
       this.oddsService.on('connection:change',s=>this.updateConnectionStatus(s));
@@ -504,6 +509,380 @@
     showToast(t,m,ty='info',d=5000){ this.ui.showToast(t,m,ty,d); }
     formatOdds(o){ return this.ui.formatOdds(o,this.oddsFormat); }
     formatTime(d){ const nd=new Date(d), nn=new Date(), diff=nd-nn; if(diff<0) return 'Live'; if(diff<60000) return 'Starting soon'; if(diff<3600000) return Math.round(diff/60000)+'m'; if(diff<86400000) return Math.round(diff/3600000)+'h'; return nd.toLocaleDateString(); }
+    // ==========================================================================
+    // 3-Panel Odds View Methods
+    // ==========================================================================
+    renderOddsTable(){ 
+      this.selectedSport = null; 
+      this.selectedGame = null; 
+      this.selectedTeam = null; 
+      this.selectedMarketType = ''; 
+      this.buildSportsTree(); 
+      this.showSelectionsPanel(false); 
+      this.showMarketsPanel(); 
+    }
+    
+    buildSportsTree(){ 
+      const container = document.getElementById('sports-tree'); 
+      if(!container) return; 
+      const markets = this.oddsService.getFilteredMarkets({}); 
+      const bySport = {}; 
+      markets.forEach(m => { 
+        if(!bySport[m.sport]) bySport[m.sport] = {}; 
+        if(!bySport[m.sport][m.event]) bySport[m.sport][m.event] = { 
+          id: m.id, 
+          event: m.event, 
+          sport: m.sport, 
+          startTime: m.startTime, 
+          homeTeam: m.homeTeam, 
+          awayTeam: m.awayTeam, 
+          status: m.status, 
+          markets: [] 
+        }; 
+        bySport[m.sport][m.event].markets.push(m); 
+      }); 
+      
+      let html = ''; 
+      Object.keys(bySport).sort().forEach(sport => { 
+        const games = Object.values(bySport[sport]); 
+        const sportColor = this.getSportColor(sport); 
+        const gameCount = games.length; 
+        html += `<details class="sport-group" data-sport="${sport}" open>
+          <summary class="sport-summary">
+            <span class="sport-indicator" style="background:${sportColor}"></span>
+            <span class="sport-name">${sport.charAt(0).toUpperCase() + sport.slice(1)}</span>
+            <span class="sport-count">${gameCount}</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <div class="games-list">`; 
+        
+        games.sort((a,b) => new Date(a.startTime) - new Date(b.startTime)).forEach(game => { 
+          const timeStr = this.formatTime(game.startTime); 
+          const isLive = game.status === 'live'; 
+          html += `<button class="game-item ${isLive ? 'live' : ''}" data-game-id="${game.id}" data-sport="${sport}">
+            <span class="game-teams">${game.homeTeam} vs ${game.awayTeam}</span>
+            <span class="game-time">${timeStr}</span>
+            ${isLive ? '<span class="live-badge">LIVE</span>' : ''}
+          </button>`; 
+        }); 
+        
+        html += '</div></details>'; 
+      }); 
+      
+      container.innerHTML = html || '<div class="empty-state">No games available</div>'; 
+      
+      // Add click handlers for games
+      container.querySelectorAll('.game-item').forEach(btn => { 
+        btn.addEventListener('click', (e) => { 
+          e.stopPropagation(); 
+          const gameId = btn.dataset.gameId; 
+          const sport = btn.dataset.sport; 
+          this.selectGame(gameId, sport); 
+        }); 
+      }); 
+    }
+    
+    filterSportsTree(query){ 
+      const container = document.getElementById('sports-tree'); 
+      if(!container) return; 
+      const items = container.querySelectorAll('.game-item'); 
+      const q = query.toLowerCase().trim(); 
+      items.forEach(item => { 
+        const teams = item.querySelector('.game-teams').textContent.toLowerCase(); 
+        const sport = item.dataset.sport.toLowerCase(); 
+        const match = !q || teams.includes(q) || sport.includes(q); 
+        item.style.display = match ? '' : 'none'; 
+      }); 
+      // Show/hide sport groups based on visible games
+      container.querySelectorAll('.sport-group').forEach(group => { 
+        const visible = group.querySelectorAll('.game-item:not([style*="none"])').length > 0; 
+        group.style.display = visible ? '' : 'none'; 
+      }); 
+    }
+    
+    collapseAllSports(){ 
+      document.querySelectorAll('.sport-group').forEach(g => g.removeAttribute('open')); 
+    }
+    
+    selectGame(gameId, sport){ 
+      this.selectedGame = gameId; 
+      this.selectedSport = sport; 
+      this.selectedTeam = null; 
+      
+      // Update UI - highlight selected game
+      document.querySelectorAll('.game-item').forEach(btn => btn.classList.remove('selected')); 
+      const selectedBtn = document.querySelector(`.game-item[data-game-id="${gameId}"]`); 
+      if(selectedBtn) selectedBtn.classList.add('selected'); 
+      
+      // Get game data and show selections panel
+      const markets = this.oddsService.getFilteredMarkets({}); 
+      const gameMarkets = markets.filter(m => m.id === gameId); 
+      if(gameMarkets.length === 0) return; 
+      
+      const firstMarket = gameMarkets[0]; 
+      const gameInfo = `${firstMarket.homeTeam} vs ${firstMarket.awayTeam} - ${firstMarket.sport}`; 
+      
+      document.getElementById('selected-game-title').textContent = `${firstMarket.homeTeam} vs ${firstMarket.awayTeam}`; 
+      document.getElementById('game-info').textContent = `${gameMarkets.length} markets`; 
+      
+      this.showSelectionsPanel(true); 
+      this.renderSelections(gameMarkets); 
+      this.showMarketsPanel(); // Reset markets panel
+    }
+    
+    showSelectionsPanel(show){ 
+      const panel = document.getElementById('selections-panel'); 
+      const resizer = document.getElementById('selections-resizer'); 
+      if(show){ 
+        panel.hidden = false; 
+        resizer.hidden = false; 
+      } else { 
+        panel.hidden = true; 
+        resizer.hidden = true; 
+      } 
+    }
+    
+    renderSelections(gameMarkets){ 
+      const container = document.getElementById('selections-list'); 
+      if(!container) return; 
+      
+      // Get all unique selections across all markets for this game
+      const selectionsMap = new Map(); 
+      gameMarkets.forEach(mkt => { 
+        mkt.selections.forEach(sel => { 
+          const key = sel.name; 
+          if(!selectionsMap.has(key)){ 
+            selectionsMap.set(key, { 
+              name: sel.name, 
+              markets: [], 
+              bestOdds: 0, 
+              bestBookmaker: '' 
+            }); 
+          } 
+          const entry = selectionsMap.get(key); 
+          entry.markets.push(mkt); 
+          // Calculate best odds for this selection across all its markets
+          mkt.bookmakerOdds.forEach(bm => { 
+            const o = bm.odds.find(x => x.selection === sel.name); 
+            if(o && o.odds > entry.bestOdds){ 
+              entry.bestOdds = o.odds; 
+              entry.bestBookmaker = bm.bookmakerName; 
+            } 
+          }); 
+        }); 
+      }); 
+      
+      const selections = Array.from(selectionsMap.values()).sort((a,b) => b.bestOdds - a.bestOdds); 
+      
+      let html = ''; 
+      selections.forEach(sel => { 
+        html += `<button class="selection-item" data-selection="${sel.name}" data-count="${sel.markets.length}">
+          <span class="selection-name">${sel.name}</span>
+          <span class="selection-stats">
+            <span class="selection-odds">${this.formatOdds(sel.bestOdds)}</span>
+            <span class="selection-count">${sel.markets.length} markets</span>
+            <span class="selection-bookie">${sel.bestBookmaker}</span>
+          </span>
+        </button>`; 
+      }); 
+      
+      container.innerHTML = html || '<div class="empty-state">No selections found</div>'; 
+      
+      // Add click handlers
+      container.querySelectorAll('.selection-item').forEach(btn => { 
+        btn.addEventListener('click', () => { 
+          this.selectTeam(btn.dataset.selection, gameMarkets); 
+        }); 
+      }); 
+    }
+    
+    selectTeam(selectionName, gameMarkets){ 
+      this.selectedTeam = selectionName; 
+      this.selectedMarketType = ''; 
+      
+      // Update UI
+      document.querySelectorAll('.selection-item').forEach(btn => btn.classList.remove('selected')); 
+      const selectedBtn = document.querySelector(`.selection-item[data-selection="${selectionName}"]`); 
+      if(selectedBtn) selectedBtn.classList.add('selected'); 
+      
+      document.getElementById('selected-team-title').textContent = selectionName; 
+      document.getElementById('add-team-best-to-slip').disabled = false; 
+      
+      this.renderTeamMarkets(gameMarkets, selectionName); 
+    }
+    
+    filterMarketsByType(type){ 
+      this.selectedMarketType = type; 
+      if(this.selectedGame && this.selectedTeam){ 
+        const markets = this.oddsService.getFilteredMarkets({}); 
+        const gameMarkets = markets.filter(m => m.id === this.selectedGame); 
+        this.renderTeamMarkets(gameMarkets, this.selectedTeam); 
+      } 
+    }
+    
+    renderTeamMarkets(gameMarkets, selectionName){ 
+      const container = document.getElementById('markets-list'); 
+      if(!container) return; 
+      
+      // Filter markets by type if selected
+      let markets = gameMarkets; 
+      if(this.selectedMarketType){ 
+        markets = markets.filter(m => m.marketId === this.selectedMarketType); 
+      } 
+      
+      // Group by market type
+      const byMarketType = {}; 
+      markets.forEach(mkt => { 
+        if(!byMarketType[mkt.marketName]) byMarketType[mkt.marketName] = []; 
+        byMarketType[mkt.marketName].push(mkt); 
+      }); 
+      
+      // Populate market type filter
+      const filterSelect = document.getElementById('market-type-filter'); 
+      if(filterSelect){ 
+        const currentValue = filterSelect.value; 
+        const options = ['<option value="">All Market Types</option>']; 
+        Object.keys(byMarketType).sort().forEach(mt => { 
+          options.push(`<option value="${mt}" ${mt === currentValue ? 'selected' : ''}>${mt}</option>`); 
+        }); 
+        filterSelect.innerHTML = options.join(''); 
+      } 
+      
+      let html = ''; 
+      Object.entries(byMarketType).sort(([a],[b]) => a.localeCompare(b)).forEach(([marketName, mkts]) => { 
+        const sportColor = this.getSportColor(mkts[0]?.sport || ''); 
+        
+        // Get all bookmaker odds for this selection in this market type
+        const allBookies = new Map(); 
+        mkts.forEach(mkt => { 
+          mkt.bookmakerOdds.forEach(bm => { 
+            const o = bm.odds.find(x => x.selection === selectionName); 
+            if(o){ 
+              if(!allBookies.has(bm.bookmakerName) || o.odds > allBookies.get(bm.bookmakerName).odds){ 
+                allBookies.set(bm.bookmakerName, { 
+                  odds: o.odds, 
+                  trend: o.trend, 
+                  bookmaker: bm.bookmaker, 
+                  market: mkt 
+                }); 
+              } 
+            } 
+          }); 
+        }); 
+        
+        const bookies = Array.from(allBookies.entries()) 
+          .map(([name, data]) => ({ name, ...data })) 
+          .sort((a,b) => b.odds - a.odds); 
+        
+        if(bookies.length === 0){ 
+          html += `<div class="market-section">
+            <header class="market-section-header" style="border-left-color: ${sportColor}">
+              <span class="market-name">${marketName}</span>
+              <span class="market-count">No odds for ${selectionName}</span>
+            </header>
+          </div>`; 
+          return; 
+        } 
+        
+        const best = bookies[0]; 
+        const implied = best ? (1/best.odds)*100 : 0; 
+        const overround = bookies.reduce((sum,b) => sum + (1/b.odds), 0) * 100; 
+        
+        html += `<div class="market-section">
+          <header class="market-section-header" style="border-left-color: ${sportColor}">
+            <span class="market-name">${marketName}</span>
+            <span class="market-stats">
+              <span class="stat implied" title="Implied Probability">${implied.toFixed(1)}%</span>
+              <span class="stat overround" title="Overround">${overround.toFixed(1)}%</span>
+            </span>
+          </header>
+          <div class="bookies-grid">`; 
+        
+        bookies.forEach((b, i) => { 
+          const isBest = i === 0; 
+          html += `<div class="bookie-card ${isBest ? 'best' : ''}" data-market-id="${b.market?.id}" data-selection="${selectionName}" data-odds="${b.odds}" data-bookmaker="${b.name}">
+            <div class="bookie-header">
+              <span class="bookie-name">${b.name}</span>
+              ${isBest ? '<span class="best-badge">BEST</span>' : ''}
+            </div>
+            <div class="bookie-odds">${this.formatOdds(b.odds)}</div>
+            ${b.trend ? `<span class="trend ${b.trend}">${b.trend === 'up' ? '↑' : '↓'}</span>` : ''}
+            ${isBest ? '<button class="btn-add-selection" aria-label="Add to bet slip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>' : ''}
+          </div>`; 
+        }); 
+        
+        html += '</div></div>'; 
+      }); 
+      
+      container.innerHTML = html || '<div class="empty-state">No markets for this selection</div>'; 
+      
+      // Add click handlers for add buttons
+      container.querySelectorAll('.btn-add-selection').forEach(btn => { 
+        btn.addEventListener('click', (e) => { 
+          e.stopPropagation(); 
+          const card = btn.closest('.bookie-card'); 
+          this.addToBetSlip({ 
+            id: card.dataset.marketId + '-' + card.dataset.selection + '-' + Date.now(), 
+            event: document.getElementById('selected-game-title').textContent, 
+            market: card.closest('.market-section').querySelector('.market-name').textContent, 
+            selection: card.dataset.selection, 
+            odds: parseFloat(card.dataset.odds), 
+            bookmaker: card.dataset.bookmaker 
+          }); 
+        }); 
+      }); 
+    }
+    
+    showMarketsPanel(){ 
+      // Reset markets panel to empty state
+      document.getElementById('selected-team-title').textContent = 'Select a team/selection'; 
+      document.getElementById('add-team-best-to-slip').disabled = true; 
+      document.getElementById('market-type-filter').value = ''; 
+      document.getElementById('markets-list').innerHTML = `<div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+          <line x1="12" y1="22.08" x2="12" y2="12"/>
+        </svg>
+        <h3>Select a team to view markets</h3>
+        <p>Choose a sport → pick a game → select a team/outcome</p>
+      </div>`; 
+    }
+    
+    addSelectedTeamBestToSlip(){ 
+      if(!this.selectedGame || !this.selectedTeam) return; 
+      const markets = this.oddsService.getFilteredMarkets({}); 
+      const gameMarkets = markets.filter(m => m.id === this.selectedGame); 
+      let added = 0; 
+      
+      gameMarkets.forEach(mkt => { 
+        mkt.selections.forEach(sel => { 
+          if(sel.name === this.selectedTeam){ 
+            const best = mkt.bookmakerOdds 
+              .map(bm => bm.odds.find(o => o.selection === sel.name)) 
+              .filter(Boolean) 
+              .sort((a,b) => b.odds - a.odds)[0]; 
+            if(best){ 
+              this.addToBetSlip({ 
+                id: mkt.id + '-' + sel.name + '-' + Date.now() + Math.random(), 
+                event: document.getElementById('selected-game-title').textContent, 
+                market: mkt.marketName, 
+                selection: sel.name, 
+                odds: best.odds, 
+                bookmaker: best.bookmakerName 
+              }); 
+              added++; 
+            } 
+          } 
+        }); 
+      }); 
+      
+      if(added > 0){ 
+        this.showToast('Added to bet slip', `${added} best odds for ${this.selectedTeam} added`, 'success'); 
+      } 
+    }
     getSportColor(s){ const c={soccer:'#22c55e',basketball:'#f97316',tennis:'#eab308',cricket:'#14b8a6',rugby:'#ef4444',afl:'#06b6d4',racing:'#8b5cf6',golf:'#84cc16',boxing:'#f43f5e',mma:'#ec4899','american-football':'#3b82f6',baseball:'#f97316',hockey:'#06b6d4',esports:'#a855f7'}; return c[s.toLowerCase()]||'#6b7280'; }
   }
 
