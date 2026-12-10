@@ -613,6 +613,25 @@
         </footer>
       </div>
     </div>
+
+    <!-- Modal for Event Detail -->
+    <div class="modal-overlay" id="event-detail-modal" role="dialog" aria-modal="true" aria-labelledby="event-detail-title" hidden>
+      <div class="modal modal-lg" role="document">
+        <header class="modal-header">
+          <h2 id="event-detail-title">Event Details</h2>
+          <button class="modal-close" id="close-event-detail" aria-label="Close event detail">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </header>
+        <div class="modal-body" id="event-detail-body"></div>
+        <footer class="modal-footer">
+          <button class="btn btn-primary" id="add-all-best-to-slip">Add All Best Odds to Slip</button>
+        </footer>
+      </div>
+    </div>
     
     <!-- Toast Container -->
     <div class="toast-container" id="toast-container" aria-live="polite" aria-label="Notifications"></div>
