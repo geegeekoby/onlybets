@@ -379,6 +379,8 @@ a:hover { color: var(--color-accent-primary-hover); }
 .view.full-height { height: 100vh; display: flex; flex-direction: column; }
 .view.full-height.active { display: flex; }
 .view.full-height .container-fluid { flex: 1; display: flex; flex-direction: column; padding-top: 0; }
+.view.full-height .view-header { margin-bottom: 0; flex-shrink: 0; }
+.view.full-height .odds-layout { flex: 1; display: grid; grid-template-columns: 320px 4px 1fr 4px 1fr; grid-template-rows: 1fr; min-height: 0; }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -806,6 +808,11 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: none;
   overflow: hidden;
 }
 
+/* Full-height view uses different grid with resizers */
+.view.full-height .odds-layout {
+  grid-template-columns: 320px 4px 1fr 4px 1fr;
+}
+
 .odds-panel {
   display: flex;
   flex-direction: column;
@@ -874,7 +881,8 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: none;
 }
 
 .panel-resizer {
-  width: 4px;
+  width: 100%;
+  height: 100%;
   background: var(--color-surface-border);
   cursor: col-resize;
   transition: background var(--transition-fast);
@@ -886,6 +894,10 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: none;
 .panel-resizer[hidden] {
   display: none;
 }
+
+/* Place resizers in correct grid columns for full-height view */
+.view.full-height #sports-resizer { grid-column: 2; }
+.view.full-height #selections-resizer { grid-column: 4; }
 
 /* Sport Groups */
 .sport-group {
