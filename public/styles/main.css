@@ -262,6 +262,12 @@ a:hover { color: var(--color-accent-primary-hover); }
   margin: 0 auto; padding: 0 var(--container-padding);
 }
 
+.container-fluid {
+  width: 100%;
+  max-width: none;
+  margin: 0 auto; padding: 0 var(--container-padding);
+}
+
 .grid { display: grid; gap: var(--space-6); }
 .grid-2 { grid-template-columns: repeat(2, 1fr); }
 .grid-3 { grid-template-columns: repeat(3, 1fr); }
@@ -369,8 +375,10 @@ a:hover { color: var(--color-accent-primary-hover); }
    Views
    ========================================================================== */
 
-.view { display: none; padding: var(--space-8) 0; animation: fadeIn var(--transition-base); }
-.view.active { display: block; }
+.view { display: none; padding: 0; animation: fadeIn var(--transition-base); }
+.view.full-height { height: 100vh; display: flex; flex-direction: column; }
+.view.full-height.active { display: flex; }
+.view.full-height .container-fluid { flex: 1; display: flex; flex-direction: column; padding-top: 0; }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -792,7 +800,7 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: none;
   display: grid;
   grid-template-columns: 320px 1fr;
   grid-template-rows: 1fr;
-  height: calc(100vh - 140px);
+  height: 100%;
   min-height: 600px;
   gap: 0;
   overflow: hidden;

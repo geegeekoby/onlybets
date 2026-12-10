@@ -787,7 +787,7 @@
         
         const best = bookies[0]; 
         const implied = best ? (1/best.odds)*100 : 0; 
-        const overround = bookies.reduce((sum,b) => sum + (1/b.odds), 0) * 100; 
+        const overround = bookies.reduce((sum,b) => sum + (b.odds ? 1/b.odds : 0), 0) * 100; 
         
         html += `<div class="market-section">
           <header class="market-section-header" style="border-left-color: ${sportColor}">
@@ -801,7 +801,7 @@
         
         bookies.forEach((b, i) => { 
           const isBest = i === 0; 
-          html += `<div class="bookie-card ${isBest ? 'best' : ''}" data-market-id="${b.market?.id}" data-selection="${selectionName}" data-odds="${b.odds}" data-bookmaker="${b.name}">
+          html += `<div class="bookie-card ${isBest ? 'best' : ''}" data-market-id="${b.market?.id || ''}" data-selection="${selectionName}" data-odds="${b.odds}" data-bookmaker="${b.name}">
             <div class="bookie-header">
               <span class="bookie-name">${b.name}</span>
               ${isBest ? '<span class="best-badge">BEST</span>' : ''}
@@ -822,11 +822,20 @@
         btn.addEventListener('click', (e) => { 
           e.stopPropagation(); 
           const card = btn.closest('.bookie-card'); 
+          const marketId = card.dataset.marketId; 
+          const selection = card.dataset.selection; 
+          const odds = parseFloat(card.dataset.odds); 
+          const bookmaker = card.dataset.bookmaker; 
+          const gameTitle = document.getElementById('selected-game-title')?.textContent || ''; 
+          const marketName = card.closest('.market-section')?.querySelector('.market-name')?.textContent || ''; 
+          if(!marketId || !selection || isNaN(odds)) return; 
           this.addToBetSlip({ 
-            id: card.dataset.marketId + '-' + card.dataset.selection + '-' + Date.now(), 
-            event: document.getElementById('selected-game-title').textContent, 
-            market: card.closest('.market-section').querySelector('.market-name').textContent, 
-            selection: card.dataset.selection, 
+            id: marketId + '-' + selection + '-' + Date.now(), 
+            event: gameTitle, 
+            market: marketName, 
+            selection: selection, 
+            odds: odds, 
+            bookmaker: bookmaker, 
             odds: parseFloat(card.dataset.odds), 
             bookmaker: card.dataset.bookmaker 
           }); 
