@@ -1235,6 +1235,21 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: none;
   .odds-panel[hidden] {
     display: none;
   }
+  
+  /* Full-height view on mobile - stack panels vertically, fill screen */
+  .view.full-height .odds-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr;
+    height: 100%;
+    min-height: 0;
+  }
+  .view.full-height .odds-panel {
+    min-height: 0;
+  }
+  .view.full-height .panel-body {
+    flex: 1;
+    min-height: 0;
+  }
 }
 
 /* ==========================================================================
