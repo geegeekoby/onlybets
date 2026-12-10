@@ -1086,6 +1086,11 @@
       $('#add-team-best-to-slip').disabled = true;
       $('#market-type-filter').value = '';
       $('#markets-list').innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg><h3>Select a team to view markets</h3><p>Choose a sport → pick a game → select a team/outcome</p></div>`;
+      // Reset grid to 2-column when no team selected
+      const layout = $('.odds-layout');
+      if (layout && this.selectedTeam === null) {
+        layout.style.gridTemplateColumns = '320px 1fr';
+      }
     }
 
     addSelectedTeamBestToSlip() {
