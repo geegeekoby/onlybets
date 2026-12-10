@@ -915,7 +915,7 @@
     handleAutoRefreshToggle() { this.autoRefresh = !this.autoRefresh; const b = $('#auto-refresh-toggle'), s = b?.querySelector('span'); if (this.autoRefresh) { b?.classList.remove('btn-secondary'); b?.classList.add('btn-primary'); if (s) s.textContent = 'Auto Refresh: ON'; this.startAutoRefresh(); } else { b?.classList.remove('btn-primary'); b?.classList.add('btn-secondary'); if (s) s.textContent = 'Auto Refresh: OFF'; this.stopAutoRefresh(); } }
     startAutoRefresh() { if (this.refreshInterval) return; this.refreshInterval = setInterval(() => { if (this.autoRefresh && !document.hidden) this.oddsService.fetchAllOdds().catch(console.error); }, 30000); }
     stopAutoRefresh() { if (this.refreshInterval) { clearInterval(this.refreshInterval); this.refreshInterval = null; } }
-    onOddsUpdated(d) { this.updateMetrics(d); if (this.currentView === 'dashboard') this.renderDashboard(); if (this.currentView === 'odds') this.renderOddsView(); if (this.currentView === 'markets') this.renderMarkets(); if (this.currentView === 'live') this.renderLiveEvents(); if (this.currentView === 'charts') this.chartManager.updateData(d); this.updateLastUpdateTime(); }
+    onOddsUpdated(d) { this.updateMetrics(d); this.updateLastUpdateTime(); if (this.currentView === 'dashboard') this.renderDashboard(); else if (this.currentView === 'odds') this.updateOddsViewData(d); else if (this.currentView === 'markets') this.updateMarketsViewData(d); else if (this.currentView === 'live') this.updateLiveViewData(d); else if (this.currentView === 'charts') this.chartManager.updateData(d); }
     updateMetrics(d) { const m = d.markets || [], e = d.events || [], le = e.filter(x => x.status === 'live'); $('#total-markets').textContent = m.length.toLocaleString(); $('#live-events').textContent = le.length; $('#best-odds-count').textContent = m.filter(x => x.bestOdds && x.edge > 1).length; $('#swarm-efficiency').textContent = this.swarmRouter.getEfficiency() + '%'; }
     updateLastUpdateTime() { const e = $('#last-update'); if (e) e.textContent = 'Just now'; }
     updateConnectionStatus(s) { const i = $('.status-indicator'), t = $('.status-text'); if (i && t) { i.className = 'status-indicator ' + s; t.textContent = s.charAt(0).toUpperCase() + s.slice(1); } }
@@ -1085,12 +1085,53 @@
       $('#selected-team-title').textContent = 'Select a team/selection';
       $('#add-team-best-to-slip').disabled = true;
       $('#market-type-filter').value = '';
-      $('#markets-list').innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg><h3>Select a team to view markets</h3><p>Choose a sport → pick a game → select a team/outcome</p></div>`;
+      $('#markets-list').innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg><h3>Select a team to view markets</h3><p>Choose a sport → pick a game → select a team/outcome</p></div>';
       // Reset grid to 2-column when no team selected
       const layout = $('.odds-layout');
       if (layout && this.selectedTeam === null) {
         layout.style.gridTemplateColumns = '320px 1fr';
       }
+    }
+
+    updateOddsViewData(d) {
+      // Only update data in the existing 3-panel view without rebuilding
+      const layout = $('.odds-layout');
+      if (!layout) return;
+      
+      // Update markets panel if a team is selected
+      if (this.selectedTeam && this.selectedGame) {
+        const markets = this.oddsService.getFilteredMarkets({});
+        const gameMarkets = markets.filter(m => m.id === this.selectedGame);
+        this.renderTeamMarkets(gameMarkets, this.selectedTeam);
+      }
+      // Update selections panel if a game is selected
+      else if (this.selectedGame) {
+        const markets = this.oddsService.getFilteredMarkets({});
+        const gameMarkets = markets.filter(m => m.id === this.selectedGame);
+        this.renderSelections(gameMarkets);
+      }
+      // Otherwise just rebuild sports tree (preserves collapsed state)
+      else {
+        const sportsTree = $('#sports-tree');
+        if (sportsTree) {
+          const firstGameBtn = $('.game-item:not([style*="none"])');
+          this.buildSportsTree();
+          // Re-select previously selected game if still exists
+          if (this.selectedGame) {
+            const btn = $('.game-item[data-game-id="' + this.selectedGame + '"]');
+            if (btn) btn.classList.add('selected');
+          }
+        }
+      }
+    }
+
+    updateMarketsViewData(d) {
+      const c = { popular: this.oddsService.getPopularMarkets(), match: this.oddsService.getMatchMarkets(), player: this.oddsService.getPlayerPropMarkets(), exotic: this.oddsService.getExoticMarkets(), futures: this.oddsService.getFuturesMarkets(), live: this.oddsService.getLiveMarkets() };
+      Object.entries(c).forEach(([k, m]) => { const el = $('#' + k + '-markets'); if (el) el.innerHTML = this.ui.renderMarketCards(m); });
+    }
+
+    updateLiveViewData(d) {
+      this.filterLiveEvents(this.filters.sport);
     }
 
     addSelectedTeamBestToSlip() {
