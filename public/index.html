@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="BETSONLY - Real-time sports betting odds aggregation with swarm-based auto-routing to best odds">
+  <title>BETSONLY | Best Odds Guaranteed</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles/main.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+</head>
+<body>
+  <div id="app">
+    <!-- Skip link for accessibility -->
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    
+    <!-- Header / Navigation -->
+    <header class="header" role="banner">
+      <div class="container header-inner">
+        <a href="/" class="logo" aria-label="BETSONLY Home">
+          <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path d="M16 2L4 10v12l12 8 12-8V10L16 2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M16 6v12" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M8 13h16" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <span class="logo-text">BETS<span class="logo-accent">ONLY</span></span>
+        </a>
+        
+        <nav class="nav-main" role="navigation" aria-label="Main navigation">
+          <ul class="nav-list">
+            <li><a href="#dashboard" class="nav-link active" data-view="dashboard">Dashboard</a></li>
+            <li><a href="#odds" class="nav-link" data-view="odds">Best Odds</a></li>
+            <li><a href="#swarm" class="nav-link" data-view="swarm">Swarm Routing</a></li>
+            <li><a href="#charts" class="nav-link" data-view="charts">Analytics</a></li>
+            <li><a href="#markets" class="nav-link" data-view="markets">Markets</a></li>
+            <li><a href="#live" class="nav-link" data-view="live">Live Betting</a></li>
+          </ul>
+        </nav>
+        
+        <div class="header-actions">
+          <div class="odds-format-selector" role="group" aria-label="Odds format">
+            <button type="button" class="format-btn active" data-format="decimal" aria-pressed="true">Decimal</button>
+            <button type="button" class="format-btn" data-format="american" aria-pressed="false">American</button>
+            <button type="button" class="format-btn" data-format="fractional" aria-pressed="false">Fractional</button>
+          </div>
+          <button class="btn btn-primary btn-sm" id="refresh-btn" aria-label="Refresh odds">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+            </svg>
+            <span>Refresh</span>
+          </button>
+          <div class="connection-status" id="connection-status" aria-live="polite">
+            <span class="status-indicator"></span>
+            <span class="status-text">Connecting...</span>
+          </div>
+        </div>
+      </div>
+    </header>
+    
+    <!-- Main Content -->
+    <main id="main-content" role="main">
+      <!-- Dashboard View -->
+      <section id="dashboard" class="view active" aria-labelledby="dashboard-title">
+        <div class="container">
+          <header class="view-header">
+            <h1 id="dashboard-title">Betting Dashboard</h1>
+            <p class="view-subtitle">Real-time odds from 50+ bookmakers • Swarm-routed to best prices</p>
+          </header>
+          
+          <!-- Key Metrics -->
+          <div class="metrics-grid" role="region" aria-label="Key metrics">
+            <article class="metric-card">
+              <div class="metric-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 12V7H5v6"/><path d="M3 5v14"/><path d="M7 12l4 4 8-8"/>
+                </svg>
+              </div>
+              <div class="metric-content">
+                <span class="metric-value" id="total-markets">0</span>
+                <span class="metric-label">Active Markets</span>
+              </div>
+              <div class="metric-trend positive" id="markets-trend">+12%</div>
+            </article>
+            
+            <article class="metric-card">
+              <div class="metric-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="M12 6v6l4 2"/>
+                </svg>
+              </div>
+              <div class="metric-content">
+                <span class="metric-value" id="live-events">0</span>
+                <span class="metric-label">Live Events</span>
+              </div>
+              <div class="metric-trend positive" id="live-trend">+8%</div>
+            </article>
+            
+            <article class="metric-card">
+              <div class="metric-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+              </div>
+              <div class="metric-content">
+                <span class="metric-value" id="best-odds-count">0</span>
+                <span class="metric-label">Best Odds Found</span>
+              </div>
+              <div class="metric-trend positive" id="odds-trend">+23%</div>
+            </article>
+            
+            <article class="metric-card">
+              <div class="metric-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+                </svg>
+              </div>
+              <div class="metric-content">
+                <span class="metric-value" id="swarm-efficiency">0%</span>
+                <span class="metric-label">Swarm Efficiency</span>
+              </div>
+              <div class="metric-trend positive" id="swarm-trend">+15%</div>
+            </article>
+          </div>
+          
+          <!-- Top Opportunities -->
+          <div class="dashboard-grid">
+            <section class="card card-lg" aria-labelledby="top-ops-title">
+              <header class="card-header">
+                <h2 id="top-ops-title">Top Arbitrage Opportunities</h2>
+                <a href="#odds" class="btn btn-ghost btn-sm">View All</a>
+              </header>
+              <div class="table-wrapper">
+                <table class="odds-table" id="arbitrage-table" role="table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Event</th>
+                      <th scope="col">Market</th>
+                      <th scope="col">Best Odds</th>
+                      <th scope="col">Bookmaker</th>
+                      <th scope="col">Edge</th>
+                      <th scope="col">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="arbitrage-body"></tbody>
+                </table>
+              </div>
+            </section>
+            
+            <section class="card card-lg" aria-labelledby="swarm-status-title">
+              <header class="card-header">
+                <h2 id="swarm-status-title">Swarm Routing Status</h2>
+                <div class="swarm-health" id="swarm-health" aria-label="Swarm health indicator">
+                  <span class="health-dot"></span>
+                  <span class="health-text">Initializing...</span>
+                </div>
+              </header>
+              <div class="swarm-nodes" id="swarm-nodes" role="list" aria-label="Swarm nodes"></div>
+            </section>
+          </div>
+          
+          <!-- Quick Charts -->
+          <div class="dashboard-grid">
+            <section class="card card-lg" aria-labelledby="odds-dist-title">
+              <header class="card-header">
+                <h2 id="odds-dist-title">Odds Distribution</h2>
+              </header>
+              <div class="chart-container" style="height: 300px;">
+                <canvas id="odds-distribution-chart" aria-label="Odds distribution across bookmakers"></canvas>
+              </div>
+            </section>
+            
+            <section class="card card-lg" aria-labelledby="volume-title">
+              <header class="card-header">
+                <h2 id="volume-title">Betting Volume by Sport</h2>
+              </header>
+              <div class="chart-container" style="height: 300px;">
+                <canvas id="volume-chart" aria-label="Betting volume by sport"></canvas>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+      
+      <!-- Best Odds View -->
+      <section id="odds" class="view" aria-labelledby="odds-title">
+        <div class="container">
+          <header class="view-header">
+            <h1 id="odds-title">Best Odds Comparison</h1>
+            <p class="view-subtitle">Auto-routed to highest odds across all bookmakers</p>
+          </header>
+          
+          <div class="odds-toolbar">
+            <div class="filter-group">
+              <label for="sport-filter" class="visually-hidden">Filter by sport</label>
+              <select id="sport-filter" class="select" aria-label="Sport filter">
+                <option value="">All Sports</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="market-filter" class="visually-hidden">Filter by market type</label>
+              <select id="market-filter" class="select" aria-label="Market type filter">
+                <option value="">All Markets</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="bookmaker-filter" class="visually-hidden">Filter by bookmaker</label>
+              <select id="bookmaker-filter" class="select" aria-label="Bookmaker filter">
+                <option value="">All Bookmakers</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="time-filter" class="visually-hidden">Time range</label>
+              <select id="time-filter" class="select" aria-label="Time range">
+                <option value="now">Live Now</option>
+                <option value="1h" selected>Next Hour</option>
+                <option value="24h">Next 24 Hours</option>
+                <option value="week">This Week</option>
+              </select>
+            </div>
+            <button class="btn btn-secondary" id="export-odds" aria-label="Export odds to CSV">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Export
+            </button>
+          </div>
+          
+          <div class="table-wrapper">
+            <table class="odds-table odds-comparison-table" id="odds-comparison-table" role="table">
+              <thead>
+                <tr>
+                  <th scope="col">Event</th>
+                  <th scope="col">Sport</th>
+                  <th scope="col">Market</th>
+                  <th scope="col" class="odds-col">Best Odds</th>
+                  <th scope="col" class="bookmaker-col">Bookmaker</th>
+                  <th scope="col" class="odds-col">2nd Best</th>
+                  <th scope="col" class="bookmaker-col">Bookmaker</th>
+                  <th scope="col" class="edge-col">Edge %</th>
+                  <th scope="col" class="action-col"></th>
+                </tr>
+              </thead>
+              <tbody id="odds-comparison-body"></tbody>
+            </table>
+          </div>
+          
+          <div class="pagination" id="odds-pagination" aria-label="Odds pagination"></div>
+        </div>
+      </section>
+      
+      <!-- Swarm Routing View -->
+      <section id="swarm" class="view" aria-labelledby="swarm-title">
+        <div class="container">
+          <header class="view-header">
+            <h1 id="swarm-title">Swarm Auto-Routing</h1>
+            <p class="view-subtitle">Intelligent agent swarm finds and routes to best odds in real-time</p>
+          </header>
+          
+          <div class="swarm-grid">
+            <section class="card card-lg" aria-labelledby="routing-config-title">
+              <header class="card-header">
+                <h2 id="routing-config-title">Routing Configuration</h2>
+              </header>
+              <div class="config-panel">
+                <fieldset class="config-section">
+                  <legend>Swarm Strategy</legend>
+                  <div class="strategy-options" role="radiogroup" aria-label="Routing strategy">
+                    <label class="strategy-option">
+                      <input type="radio" name="strategy" value="best-price" checked>
+                      <span class="option-content">
+                        <strong>Best Price</strong>
+                        <span>Route to single highest odds</span>
+                      </span>
+                    </label>
+                    <label class="strategy-option">
+                      <input type="radio" name="strategy" value="arbitrage">
+                      <span class="option-content">
+                        <strong>Arbitrage</strong>
+                        <span>Find risk-free profit opportunities</span>
+                      </span>
+                    </label>
+                    <label class="strategy-option">
+                      <input type="radio" name="strategy" value="value-betting">
+                      <span class="option-content">
+                        <strong>Value Betting</strong>
+                        <span>Identify positive EV selections</span>
+                      </span>
+                    </label>
+                    <label class="strategy-option">
+                      <input type="radio" name="strategy" value="multi-book">
+                      <span class="option-content">
+                        <strong>Multi-Book</strong>
+                        <span>Split stake across bookmakers</span>
+                      </span>
+                    </label>
+                  </div>
+                </fieldset>
+                
+                <fieldset class="config-section">
+                  <legend>Risk Parameters</legend>
+                  <div class="config-controls">
+                    <div class="control-group">
+                      <label for="min-edge">Minimum Edge %</label>
+                      <input type="range" id="min-edge" min="0" max="10" step="0.1" value="1.0" aria-describedby="min-edge-value">
+                      <output id="min-edge-value">1.0%</output>
+                    </div>
+                    <div class="control-group">
+                      <label for="max-stake">Max Stake %</label>
+                      <input type="range" id="max-stake" min="1" max="20" step="1" value="5" aria-describedby="max-stake-value">
+                      <output id="max-stake-value">5%</output>
+                    </div>
+                    <div class="control-group">
+                      <label for="confidence">Confidence Threshold</label>
+                      <input type="range" id="confidence" min="50" max="99" step="1" value="85" aria-describedby="confidence-value">
+                      <output id="confidence-value">85%</output>
+                    </div>
+                  </div>
+                </fieldset>
+                
+                <fieldset class="config-section">
+                  <legend>Bookmaker Preferences</legend>
+                  <div class="bookmaker-toggles" id="bookmaker-toggles" role="group" aria-label="Enabled bookmakers"></div>
+                </fieldset>
+                
+                <div class="config-actions">
+                  <button class="btn btn-primary" id="start-swarm">Start Swarm</button>
+                  <button class="btn btn-secondary" id="stop-swarm" disabled>Stop Swarm</button>
+                  <button class="btn btn-ghost" id="reset-swarm">Reset</button>
+                </div>
+              </div>
+            </section>
+            
+            <section class="card card-lg" aria-labelledby="swarm-viz-title">
+              <header class="card-header">
+                <h2 id="swarm-viz-title">Swarm Visualization</h2>
+              </header>
+              <div class="swarm-canvas-container">
+                <canvas id="swarm-canvas" aria-label="Swarm agent visualization"></canvas>
+                <div class="swarm-legend" id="swarm-legend"></div>
+              </div>
+            </section>
+          </div>
+          
+          <div class="swarm-grid">
+            <section class="card" aria-labelledby="agent-activity-title">
+              <header class="card-header">
+                <h2 id="agent-activity-title">Agent Activity Log</h2>
+              </header>
+              <div class="activity-log" id="activity-log" role="log" aria-live="polite" aria-label="Agent activity"></div>
+            </section>
+            
+            <section class="card" aria-labelledby="routing-performance-title">
+              <header class="card-header">
+                <h2 id="routing-performance-title">Routing Performance</h2>
+              </header>
+              <div class="chart-container" style="height: 250px;">
+                <canvas id="routing-performance-chart" aria-label="Routing performance over time"></canvas>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+      
+      <!-- Analytics Charts View -->
+      <section id="charts" class="view" aria-labelledby="charts-title">
+        <div class="container">
+          <header class="view-header">
+            <h1 id="charts-title">Analytics & Charts</h1>
+            <p class="view-subtitle">Visualize odds trends, market movements, and betting patterns</p>
+          </header>
+          
+          <div class="charts-toolbar">
+            <div class="chart-filters">
+              <select id="chart-sport" class="select" aria-label="Chart sport filter">
+                <option value="">All Sports</option>
+              </select>
+              <select id="chart-timeframe" class="select" aria-label="Chart timeframe">
+                <option value="1h">Last Hour</option>
+                <option value="6h" selected>Last 6 Hours</option>
+                <option value="24h">Last 24 Hours</option>
+                <option value="7d">Last 7 Days</option>
+                <option value="30d">Last 30 Days</option>
+              </select>
+              <select id="chart-type" class="select" aria-label="Chart type">
+                <option value="line">Line Chart</option>
+                <option value="area">Area Chart</option>
+                <option value="candlestick">Candlestick</option>
+                <option value="heatmap">Heatmap</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="charts-grid">
+            <section class="card card-xl" aria-labelledby="odds-trend-title">
+              <header class="card-header">
+                <h2 id="odds-trend-title">Odds Movement Trends</h2>
+                <div class="chart-controls">
+                  <button class="chart-control-btn active" data-series="best" aria-pressed="true">Best Odds</button>
+                  <button class="chart-control-btn" data-series="avg" aria-pressed="false">Average</button>
+                  <button class="chart-control-btn" data-series="spread" aria-pressed="false">Spread</button>
+                </div>
+              </header>
+              <div class="chart-container" style="height: 400px;">
+                <canvas id="odds-trend-chart" aria-label="Odds movement trends over time"></canvas>
+              </div>
+            </section>
+            
+            <section class="card card-lg" aria-labelledby="market-efficiency-title">
+              <header class="card-header">
+                <h2 id="market-efficiency-title">Market Efficiency</h2>
+              </header>
+              <div class="chart-container" style="height: 350px;">
+                <canvas id="market-efficiency-chart" aria-label="Market efficiency heatmap"></canvas>
+              </div>
+            </section>
+            
+            <section class="card card-lg" aria-labelledby="bookmaker-comparison-title">
+              <header class="card-header">
+                <h2 id="bookmaker-comparison-title">Bookmaker Comparison</h2>
+              </header>
+              <div class="chart-container" style="height: 350px;">
+                <canvas id="bookmaker-comparison-chart" aria-label="Bookmaker odds comparison"></canvas>
+              </div>
+            </section>
+            
+            <section class="card card-lg" aria-labelledby="profitability-title">
+              <header class="card-header">
+                <h2 id="profitability-title">Strategy Profitability</h2>
+              </header>
+              <div class="chart-container" style="height: 350px;">
+                <canvas id="profitability-chart" aria-label="Strategy profitability comparison"></canvas>
+              </div>
+            </section>
+            
+            <section class="card card-lg" aria-labelledby="volume-trends-title">
+              <header class="card-header">
+                <h2 id="volume-trends-title">Volume & Liquidity</h2>
+              </header>
+              <div class="chart-container" style="height: 350px;">
+                <canvas id="volume-trends-chart" aria-label="Betting volume and liquidity trends"></canvas>
+              </div>
+            </section>
+            
+            <section class="card card-lg" aria-labelledby="kelly-criterion-title">
+              <header class="card-header">
+                <h2 id="kelly-criterion-title">Kelly Criterion Sizing</h2>
+              </header>
+              <div class="chart-container" style="height: 350px;">
+                <canvas id="kelly-chart" aria-label="Kelly criterion bet sizing recommendations"></canvas>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+      
+      <!-- All Markets View -->
+      <section id="markets" class="view" aria-labelledby="markets-title">
+        <div class="container">
+          <header class="view-header">
+            <h1 id="markets-title">All Betting Markets</h1>
+            <p class="view-subtitle">Complete coverage of every betting market type across all sports</p>
+          </header>
+          
+          <div class="markets-nav" role="tablist" aria-label="Market categories">
+            <button role="tab" class="market-tab active" aria-selected="true" aria-controls="panel-popular" id="tab-popular">Popular</button>
+            <button role="tab" class="market-tab" aria-selected="false" aria-controls="panel-match" id="tab-match" tabindex="-1">Match Markets</button>
+            <button role="tab" class="market-tab" aria-selected="false" aria-controls="panel-player" id="tab-player" tabindex="-1">Player Props</button>
+            <button role="tab" class="market-tab" aria-selected="false" aria-controls="panel-exotic" id="tab-exotic" tabindex="-1">Exotics</button>
+            <button role="tab" class="market-tab" aria-selected="false" aria-controls="panel-futures" id="tab-futures" tabindex="-1">Futures</button>
+            <button role="tab" class="market-tab" aria-selected="false" aria-controls="panel-live" id="tab-live" tabindex="-1">Live/In-Play</button>
+          </div>
+          
+          <div class="tab-panels">
+            <div role="tabpanel" id="panel-popular" aria-labelledby="tab-popular" class="tab-panel active">
+              <div class="markets-grid" id="popular-markets"></div>
+            </div>
+            <div role="tabpanel" id="panel-match" aria-labelledby="tab-match" class="tab-panel" hidden>
+              <div class="markets-grid" id="match-markets"></div>
+            </div>
+            <div role="tabpanel" id="panel-player" aria-labelledby="tab-player" class="tab-panel" hidden>
+              <div class="markets-grid" id="player-markets"></div>
+            </div>
+            <div role="tabpanel" id="panel-exotic" aria-labelledby="tab-exotic" class="tab-panel" hidden>
+              <div class="markets-grid" id="exotic-markets"></div>
+            </div>
+            <div role="tabpanel" id="panel-futures" aria-labelledby="tab-futures" class="tab-panel" hidden>
+              <div class="markets-grid" id="futures-markets"></div>
+            </div>
+            <div role="tabpanel" id="panel-live" aria-labelledby="tab-live" class="tab-panel" hidden>
+              <div class="markets-grid" id="live-markets"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      
+      <!-- Live Betting View -->
+      <section id="live" class="view" aria-labelledby="live-title">
+        <div class="container">
+          <header class="view-header">
+            <h1 id="live-title">Live Betting</h1>
+            <p class="view-subtitle">Real-time in-play odds with sub-second updates</p>
+          </header>
+          
+          <div class="live-toolbar">
+            <div class="live-filters">
+              <select id="live-sport" class="select" aria-label="Live sport filter">
+                <option value="">All Live Sports</option>
+              </select>
+              <button class="btn btn-secondary" id="auto-refresh-toggle" aria-pressed="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                </svg>
+                <span>Auto Refresh: ON</span>
+              </button>
+            </div>
+            <div class="live-stats" aria-label="Live statistics">
+              <span class="stat"><strong id="live-events-count">0</strong> Live Events</span>
+              <span class="stat"><strong id="live-markets-count">0</strong> Active Markets</span>
+              <span class="stat"><strong id="last-update">Just now</strong> Updated</span>
+            </div>
+          </div>
+          
+          <div class="live-events" id="live-events-container" role="list" aria-label="Live events"></div>
+        </div>
+      </section>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="footer" role="contentinfo">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a href="/" class="logo" aria-label="BETSONLY Home">
+              <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <path d="M16 2L4 10v12l12 8 12-8V10L16 2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M16 6v12" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M8 13h16" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              <span class="logo-text">BETS<span class="logo-accent">ONLY</span></span>
+            </a>
+            <p>Real-time odds aggregation with swarm intelligence</p>
+          </div>
+          <nav class="footer-nav" aria-label="Footer navigation">
+            <div class="footer-nav-group">
+              <h4>Platform</h4>
+              <ul>
+                <li><a href="#dashboard">Dashboard</a></li>
+                <li><a href="#odds">Best Odds</a></li>
+                <li><a href="#swarm">Swarm Routing</a></li>
+                <li><a href="#charts">Analytics</a></li>
+              </ul>
+            </div>
+            <div class="footer-nav-group">
+              <h4>Markets</h4>
+              <ul>
+                <li><a href="#markets">All Markets</a></li>
+                <li><a href="#live">Live Betting</a></li>
+                <li><a href="#">Arbitrage</a></li>
+                <li><a href="#">Value Bets</a></li>
+              </ul>
+            </div>
+            <div class="footer-nav-group">
+              <h4>Resources</h4>
+              <ul>
+                <li><a href="#">API Docs</a></li>
+                <li><a href="#">Help Center</a></li>
+                <li><a href="#">Responsible Gambling</a></li>
+                <li><a href="#">Terms of Service</a></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+        <div class="footer-bottom">
+          <p>&copy; 2026 BETSONLY. All rights reserved. | Gamble Responsibly</p>
+          <div class="responsible-gambling">
+            <a href="https://www.gamblinghelponline.org.au/" target="_blank" rel="noopener">1800 858 858</a>
+            <span aria-hidden="true">•</span>
+            <a href="https://www.gambleaware.nsw.gov.au/" target="_blank" rel="noopener">GambleAware</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+    
+    <!-- Modal for Bet Slip -->
+    <div class="modal-overlay" id="bet-slip-modal" role="dialog" aria-modal="true" aria-labelledby="bet-slip-title" hidden>
+      <div class="modal" role="document">
+        <header class="modal-header">
+          <h2 id="bet-slip-title">Bet Slip</h2>
+          <button class="modal-close" id="close-bet-slip" aria-label="Close bet slip">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </header>
+        <div class="modal-body" id="bet-slip-body"></div>
+        <footer class="modal-footer">
+          <button class="btn btn-secondary" id="clear-bet-slip">Clear All</button>
+          <button class="btn btn-primary" id="place-bet" disabled>Place Bet</button>
+        </footer>
+      </div>
+    </div>
+    
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container" aria-live="polite" aria-label="Notifications"></div>
+  </div>
+  
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="/app-standalone.js"></script>
+</body>
+</html>
