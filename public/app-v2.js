@@ -919,7 +919,7 @@
     updateMetrics(d) { const m = d.markets || [], e = d.events || [], le = e.filter(x => x.status === 'live'); $('#total-markets').textContent = m.length.toLocaleString(); $('#live-events').textContent = le.length; $('#best-odds-count').textContent = m.filter(x => x.bestOdds && x.edge > 1).length; $('#swarm-efficiency').textContent = this.swarmRouter.getEfficiency() + '%'; }
     updateLastUpdateTime() { const e = $('#last-update'); if (e) e.textContent = 'Just now'; }
     updateConnectionStatus(s) { const i = $('.status-indicator'), t = $('.status-text'); if (i && t) { i.className = 'status-indicator ' + s; t.textContent = s.charAt(0).toUpperCase() + s.slice(1); } }
-    onSwarmUpdate(d) { this.renderSwarmNodes(d.nodes); this.updateSwarmHealth(d.health); this.renderActivityLog(d.activity); this.chartManager.updateSwarmPerformance(d.performance); }
+    onSwarmUpdate(d) { this.renderSwarmNodes(d.nodes, 'swarm-nodes-detail'); this.updateSwarmHealth(d.health); this.renderActivityLog(d.activity); this.chartManager.updateSwarmPerformance(d.performance); }
     onOpportunityFound(o) { this.showToast('Arbitrage Opportunity', o.event + ' - ' + o.edge.toFixed(2) + '% edge', 'success', 10000); this.addToBetSlip(o); }
     showToast(t, m, ty = 'info', d = 5000) { this.ui.showToast(t, m, ty, d); }
 
@@ -938,9 +938,9 @@
       $$('[data-action="add-to-slip"]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const oo = o.find(x => x.eventId === b.dataset.event); if (oo) this.addToBetSlip(oo); }));
     }
 
-    renderSwarmStatus() { const h = this.swarmRouter.getHealth(); this.updateSwarmHealth(h); this.renderSwarmNodes(this.swarmRouter.getNodes()); }
+    renderSwarmStatus() { const h = this.swarmRouter.getHealth(); this.updateSwarmHealth(h); this.renderSwarmNodes(this.swarmRouter.getNodes(), 'swarm-nodes'); }
     updateSwarmHealth(h) { const d = $('#swarm-status-indicator'), t = $('#swarm-health-text'); if (d && t) { d.className = 'status-indicator ' + h.status; t.textContent = h.message; } }
-    renderSwarmNodes(n) { const c = $('#swarm-nodes'); if (!c) return; c.innerHTML = n.map(n => { const a = this.swarmRouter.agents.get(n.id); return `<div class="swarm-node ${a && a.status !== 'idle' ? 'active' : ''}" data-node="${n.id}"><div class="swarm-node-header"><span class="swarm-node-name">${n.name}</span><span class="swarm-node-status ${a ? a.status : 'idle'}"></span></div><div class="swarm-node-stats"><span>Tasks: ${a ? a.tasksCompleted : 0}</span><span>Success: ${a ? a.successRate : 100}%</span><span>Latency: ${a ? a.avgLatency : 0}ms</span></div></div>`; }).join(''); }
+    renderSwarmNodes(n, containerId = 'swarm-nodes') { const c = $('#' + containerId); if (!c) return; c.innerHTML = n.map(n => { const a = this.swarmRouter.agents.get(n.id); return `<div class="swarm-node ${a && a.status !== 'idle' ? 'active' : ''}" data-node="${n.id}"><div class="swarm-node-header"><span class="swarm-node-name">${n.name}</span><span class="swarm-node-status ${a ? a.status : 'idle'}"></span></div><div class="swarm-node-stats"><span>Tasks: ${a ? a.tasksCompleted : 0}</span><span>Success: ${a ? a.successRate : 100}%</span><span>Latency: ${a ? a.avgLatency : 0}ms</span></div></div>`; }).join(''); }
 
     renderActivityLog(a) { const c = $('#activity-log'); if (!c) return; c.innerHTML = a.slice(-50).reverse().map(e => `<div class="activity-entry"><span class="activity-time">${this.formatTime(e.timestamp)}</span><span class="activity-agent">[${e.agent}]</span><span class="activity-action">${e.action}</span><span class="activity-result">${e.result}</span></div>`).join(''); }
 
