@@ -197,7 +197,7 @@
     generateMockMarkets() {
       const markets = [];
       this.allEvents.forEach(event => {
-        const mTypes = MARKET_TYPES.filter(m => this.isMarketForSport(m.category, event.sport)).slice(0, randomInt(3, 8));
+        const mTypes = MARKET_TYPES.filter(m => this.isMarketForSport(m.category, event.sport));
         mTypes.forEach(mt => {
           const selections = this.generateSelections(mt, event);
           const bookmakers = Array.from(this.bookmakers.values()).filter(b => b.enabled && b.markets.includes(mt.id)).slice(0, randomInt(3, 8));
@@ -295,7 +295,8 @@
         if (f.sport && m.sport !== f.sport) return false;
         if (f.market && m.marketId !== f.market) return false;
         if (f.bookmaker && m.bestBookmaker !== f.bookmaker) return false;
-        if (f.timeframe) { const h = (new Date(m.startTime) - new Date())/3600000; if (f.timeframe==='1h' && h>1) return false; if (f.timeframe==='24h' && h>24) return false; if (f.timeframe==='week' && h>168) return false; }
+        if (f.event && !m.event.toLowerCase().includes(f.event.toLowerCase())) return false;
+        if (f.timeframe) { const h = (new Date(m.startTime) - new Date())/3600000; if (f.timeframe==='now' && m.status!=='live') return false; if (f.timeframe==='1h' && h>1) return false; if (f.timeframe==='24h' && h>24) return false; if (f.timeframe==='week' && h>168) return false; }
         return true;
       });
     }
@@ -307,7 +308,7 @@
     getLiveMarkets() { return this.getFilteredMarkets({}).filter(m => m.status === 'live'); }
     getLiveEvents(sport = '') { return this.allEvents.filter(e => e.status === 'live' && (!sport || e.sport === sport)).map(e => ({...e, markets: e.markets.map(id => this.markets.find(m=>m.id===id)).filter(Boolean)})); }
     getAvailableSports() { return SPORTS.filter(s => [...new Set(this.markets.map(m=>m.sport))].includes(s.id)); }
-    getAvailableMarkets() { return MARKET_TYPES.filter(m => [...new Set(this.markets.map(m=>m.marketId))].includes(m.id)); }
+    getAvailableMarkets() { return MARKET_TYPES; }
     getAvailableBookmakers() { return Array.from(this.bookmakers.values()).filter(b=>b.enabled); }
     setBookmakerEnabled(id, en) { const b=this.bookmakers.get(id); if(b){b.enabled=en; this.emit('bookmaker:toggle',{id,enabled:en});} }
     refresh() { return this.fetchAllOdds(); }
@@ -414,7 +415,7 @@
   // Main App
   // ==========================================================================
   class App extends EventEmitter {
-    constructor({oddsService,swarmRouter,chartManager,ui}){ super(); this.oddsService=oddsService; this.swarmRouter=swarmRouter; this.chartManager=chartManager; this.ui=ui; this.currentView='dashboard'; this.oddsFormat='decimal'; this.filters={sport:'',market:'',bookmaker:'',timeframe:'1h'}; this.pagination={page:1,perPage:50,total:0}; this.betSlip=[]; this.autoRefresh=true; this.refreshInterval=null; }
+    constructor({oddsService,swarmRouter,chartManager,ui}){ super(); this.oddsService=oddsService; this.swarmRouter=swarmRouter; this.chartManager=chartManager; this.ui=ui; this.currentView='dashboard'; this.oddsFormat='decimal'; this.filters={sport:'',market:'',bookmaker:'',timeframe:'1h',event:''}; this.pagination={page:1,perPage:50,total:0}; this.betSlip=[]; this.autoRefresh=true; this.refreshInterval=null; }
     async init(){ this.setupEventListeners(); this.loadPreferences(); await this.initializeServices(); this.renderInitialView(); this.startAutoRefresh(); this.showToast('Welcome to BETSONLY','Real-time odds aggregation active','success'); }
     setupEventListeners(){
       // Hash-based navigation
@@ -428,6 +429,7 @@
       document.getElementById('market-filter')?.addEventListener('change',e=>this.handleFilterChange('market',e.target.value));
       document.getElementById('bookmaker-filter')?.addEventListener('change',e=>this.handleFilterChange('bookmaker',e.target.value));
       document.getElementById('time-filter')?.addEventListener('change',e=>this.handleFilterChange('timeframe',e.target.value));
+      document.getElementById('event-search')?.addEventListener('input',debounce(e=>this.handleFilterChange('event',e.target.value),300));
       document.getElementById('chart-sport')?.addEventListener('change',e=>this.chartManager.updateFilters({sport:e.target.value}));
       document.getElementById('chart-timeframe')?.addEventListener('change',e=>this.chartManager.updateFilters({timeframe:e.target.value}));
       document.getElementById('chart-type')?.addEventListener('change',e=>this.chartManager.updateChartType(e.target.value));
