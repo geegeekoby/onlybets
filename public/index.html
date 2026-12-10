@@ -70,6 +70,24 @@
             <span class="status-indicator"></span>
             <span class="status-text">Connecting...</span>
           </div>
+          <button class="btn btn-ghost btn-sm" id="auto-refresh-toggle" aria-label="Toggle auto refresh">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+            </svg>
+            <span>Auto Refresh: ON</span>
+          </button>
+          <div class="connection-status" id="connection-status" aria-live="polite">
+            <span class="status-indicator"></span>
+            <span class="status-text">Connecting...</span>
+          </div>
+          <span id="last-update" style="font-size: var(--font-size-xs); color: var(--color-text-tertiary);">Never</span>
+          <button class="btn btn-ghost btn-sm" id="settings-trigger" aria-label="Open settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0-1.51 1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09a1.65 1.65 0 0 0 1-1.51 1.65 1.65 0 0 0-1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
           <div class="bet-slip-trigger" id="bet-slip-trigger" aria-label="Open bet slip" role="button" tabindex="0">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
@@ -249,6 +267,48 @@
             <h1 id="odds-title">Best Odds Comparison</h1>
             <p class="view-subtitle">Drill down: Sport → Game → Team → All Markets</p>
           </header>
+          
+          <div class="odds-toolbar" style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; padding: var(--space-4) 0; border-bottom: 1px solid var(--color-surface-border); margin-bottom: var(--space-4);">
+            <div class="filter-group" style="flex: 1; min-width: 200px;">
+              <label for="sport-filter" class="visually-hidden">Filter by sport</label>
+              <select id="sport-filter" class="select" aria-label="Sport filter" style="width: 100%;">
+                <option value="">All Sports</option>
+              </select>
+            </div>
+            <div class="filter-group" style="flex: 1; min-width: 180px;">
+              <label for="market-filter" class="visually-hidden">Filter by market type</label>
+              <select id="market-filter" class="select" aria-label="Market type filter" style="width: 100%;">
+                <option value="">All Markets</option>
+              </select>
+            </div>
+            <div class="filter-group" style="flex: 1; min-width: 180px;">
+              <label for="bookmaker-filter" class="visually-hidden">Filter by bookmaker</label>
+              <select id="bookmaker-filter" class="select" aria-label="Bookmaker filter" style="width: 100%;">
+                <option value="">All Bookmakers</option>
+              </select>
+            </div>
+            <div class="filter-group" style="flex: 1; min-width: 160px;">
+              <label for="time-filter" class="visually-hidden">Time range</label>
+              <select id="time-filter" class="select" aria-label="Time range" style="width: 100%;">
+                <option value="now">Live Now</option>
+                <option value="1h" selected>Next Hour</option>
+                <option value="24h">Next 24 Hours</option>
+                <option value="week">This Week</option>
+              </select>
+            </div>
+            <div class="filter-group" style="flex: 1; min-width: 200px;">
+              <label for="event-search" class="visually-hidden">Search event</label>
+              <input type="search" id="event-search" class="select" placeholder="Search event..." aria-label="Search event" style="width: 100%; padding: var(--space-2) var(--space-3);">
+            </div>
+            <button class="btn btn-secondary" id="export-odds" aria-label="Export odds to CSV" style="white-space: nowrap;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Export
+            </button>
+          </div>
           
           <div class="odds-layout">
             <!-- Panel 1: Sport & Game Tree -->
