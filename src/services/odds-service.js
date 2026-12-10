@@ -2,12 +2,12 @@
 // BETSONLY - Odds Service
 // ==========================================================================
 
-import { EventEmitter } from './event-emitter.js';
-import { BOOKMAKERS, SPORTS, MARKET_TYPES, REFRESH_INTERVALS } from './constants.js';
+import { EventEmitter } from '../utils/event-emitter.js';
+import { BOOKMAKERS, SPORTS, MARKET_TYPES, REFRESH_INTERVALS } from '../utils/constants.js';
 import { 
   formatOdds, parseOdds, calculateImpliedProbability, calculateOverround, 
   calculateArbitrage, kellyCriterion, generateId, debounce, throttle, randomBetween 
-} from './helpers.js';
+} from '../utils/helpers.js';
 
 export class OddsService extends EventEmitter {
   constructor() {

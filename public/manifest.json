@@ -1,0 +1,46 @@
+{
+  "name": "OnlyBets",
+  "short_name": "OnlyBets",
+  "description": "Real-time sports betting odds aggregation with AI swarm routing, arbitrage detection, and live betting",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#030712",
+  "theme_color": "#10b981",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["sports", "finance", "entertainment"],
+  "shortcuts": [
+    {
+      "name": "Best Odds",
+      "short_name": "Odds",
+      "description": "View best odds comparison",
+      "url": "/#odds",
+      "icons": [{ "src": "/favicon.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "description": "View dashboard",
+      "url": "/#dashboard",
+      "icons": [{ "src": "/favicon.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Live Betting",
+      "short_name": "Live",
+      "description": "Live betting events",
+      "url": "/#live",
+      "icons": [{ "src": "/favicon.svg", "sizes": "192x192" }]
+    }
+  ],
+  "prefer_related_applications": false,
+  "related_applications": [],
+  "screenshots": []
+}

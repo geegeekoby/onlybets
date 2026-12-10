@@ -1,22 +1,36 @@
 {
-  "name": "bets-only",
-  "version": "1.0.0",
-  "description": "Sports betting platform with real-time odds aggregation and swarm-based auto-routing",
-  "main": "src/main.js",
+  "name": "onlybets",
+  "version": "2.0.0",
+  "description": "OnlyBets - Real-time sports betting odds aggregation with AI swarm routing, arbitrage detection, and live betting",
+  "type": "module",
   "scripts": {
-    "dev": "npx serve public -p 3000",
-    "build": "node build.js",
-    "test": "playwright test"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src --ext .js",
+    "test": "vitest run",
+    "test:ui": "vitest --ui"
   },
+  "keywords": [
+    "betting",
+    "odds",
+    "sports",
+    "arbitrage",
+    "swarm",
+    "ai"
+  ],
+  "author": "OnlyBets Team",
+  "license": "MIT",
   "dependencies": {
-    "chart.js": "^4.4.1",
-    "chartjs-adapter-date-fns": "^3.0.0",
-    "date-fns": "^3.3.1"
+    "chart.js": "^4.4.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.42.0",
-    "acorn": "^8.19.0",
-    "esbuild": "^0.28.2",
-    "serve": "^14.2.1"
+    "vite": "^5.2.0",
+    "eslint": "^8.57.0",
+    "vitest": "^1.5.0",
+    "@vitest/ui": "^1.5.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }
