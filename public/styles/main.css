@@ -652,7 +652,9 @@ body {
 .view.full-height.active { display: flex; }
 .view.full-height .container-fluid { flex: 1; display: flex; flex-direction: column; padding: 0; }
 .view.full-height .view-header { margin-bottom: 0; flex-shrink: 0; }
-.view.full-height .odds-layout { flex: 1; display: grid; grid-template-columns: 320px 1fr; grid-template-rows: 1fr; min-height: 0; }
+.view.full-height .odds-layout { flex: 1; display: grid; grid-template-columns: 320px 4px 1fr 4px 1fr; grid-template-rows: 1fr; min-height: 0; }
+.view.full-height #sports-resizer { grid-column: 2; }
+.view.full-height #selections-resizer { grid-column: 4; }
 
 .view-header { margin-bottom: var(--space-8); }
 .view-header h1 { font-size: var(--font-size-3xl); font-weight: var(--font-weight-extrabold); letter-spacing: -0.02em; margin-bottom: var(--space-1); }
